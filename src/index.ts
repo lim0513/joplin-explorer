@@ -1208,6 +1208,17 @@ joplin.plugins.register({
           label: t.sWrapNames,
           description: t.sWrapNamesDesc,
         },
+        // #56: the sync button is the only thing in the bottom bar; hiding it
+        // drops the bar. Sync itself is untouched (auto sync, Tools menu,
+        // Ctrl/Cmd+S). Joplin's userchrome.css cannot reach plugin panels.
+        'showSyncButton': {
+          section: 'joplinExplorer',
+          type: 3, // SettingItemType.Bool = 3
+          value: true,
+          public: true,
+          label: t.sShowSync,
+          description: t.sShowSyncDesc,
+        },
         'showFolderToggles': {
           section: 'joplinExplorer',
           type: 3, // SettingItemType.Bool = 3
@@ -2111,6 +2122,7 @@ joplin.plugins.register({
         if (!isFinite(rowH) || rowH < 16) rowH = 24;
         if (rowH > 40) rowH = 40;
         const wrapNames = (await joplin.settings.value('wrapNames')) === true;
+        const showSyncButton = (await joplin.settings.value('showSyncButton')) !== false;
         let indentBase = Number(await joplin.settings.value('indentBase'));
         if (!isFinite(indentBase) || indentBase < 0) indentBase = 26;
         if (indentBase > 60) indentBase = 60;
@@ -2135,9 +2147,11 @@ joplin.plugins.register({
           + '    <div id="drop-zone-empty" class="drop-zone-empty">+ ' + t.dropCreateNotebook + '</div>'
           + '  </div>'
           + '  <div id="search-results" style="display:none;"></div>'
-          + '  <div class="bottom-bar">'
-          + '    <button id="btn-sync" title="' + escapeHtml(t.syncTip || t.sync) + '">\uD83D\uDD04 ' + t.sync + '</button>'
-          + '  </div>'
+          + (showSyncButton
+            ? '  <div class="bottom-bar">'
+              + '    <button id="btn-sync" title="' + escapeHtml(t.syncTip || t.sync) + '">\uD83D\uDD04 ' + t.sync + '</button>'
+              + '  </div>'
+            : '')
           + '</div>';
 
         await joplin.views.panels.setHtml(panel, html);
@@ -2215,6 +2229,7 @@ joplin.plugins.register({
         || event.keys.indexOf('rowHeight') >= 0
         || event.keys.indexOf('indentBase') >= 0
         || event.keys.indexOf('wrapNames') >= 0
+        || event.keys.indexOf('showSyncButton') >= 0
         || event.keys.indexOf('indentStep') >= 0
         || event.keys.indexOf('showFolderToggles') >= 0
         || event.keys.indexOf('openFolderIcon') >= 0

@@ -221,6 +221,10 @@ Every `openFolderDialog` call must pass `parentId` (all three call sites do now)
 - Never set `display` on row children there: the open/closed folder icon variants switch with `display: none`, and an id-specific rule would override it.
 - Tooltip: notebooks have no hover card, so a `mouseover` listener puts the full name in `title` only when the label is really cut off (`scrollWidth > clientWidth`), and removes it again otherwise. Notes get it only when the hover card is turned off. Rows whose title the host set (tags: full path) are left alone.
 
+## Sync button setting (#56)
+
+- `showSyncButton` (default on). Off: the whole `.bottom-bar` is left out of the HTML (the button is its only content), and `#tree-container` takes the space (+42px measured). The panel's `syncState` handler already returns when `#btn-sync` is missing; a sync run with the button hidden was tested. Joplin's sync shortcut is Ctrl+S / Cmd+S (default keymap in app.asar), so syncing stays reachable without it.
+
 ## Keyboard shortcuts
 
 - Every key is a plain keydown listener in the panel document, so it only fires while focus is in Explorer. Clicking a row leaves focus in the panel iframe (measured with real input events), and Joplin's F1/F6/F10/F11 are menu accelerators that keep working.
