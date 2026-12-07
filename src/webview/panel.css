@@ -238,6 +238,45 @@ body.kb-active .kb-cursor {
   white-space: nowrap;
 }
 
+/* #55 "Wrap long names": the label wraps, and everything else in the row
+   stays on its FIRST line. Rows align to the top; each non-label item is one
+   text line tall (line-height / height = --wrap-lh) so it centres on that
+   line, and the padding keeps a one-line row exactly --row-h tall, as before.
+   Deliberately no display changes here: the open/closed folder icon variants
+   switch with display:none, and an id-specific display rule would beat it. */
+[data-wrap-names="1"] #tree-container .tree-item {
+  --wrap-lh: calc(1.4 * var(--row-font, 13px));
+  align-items: flex-start;
+  box-sizing: border-box; /* min-height (--row-h) must include the padding */
+  padding-top: max(0px, calc((var(--row-h, 24px) - var(--wrap-lh)) / 2));
+  padding-bottom: max(0px, calc((var(--row-h, 24px) - var(--wrap-lh)) / 2));
+}
+[data-wrap-names="1"] #tree-container .tree-item .label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: var(--wrap-lh);
+}
+[data-wrap-names="1"] #tree-container .tree-item > .toggle,
+[data-wrap-names="1"] #tree-container .tree-item > .icon {
+  align-self: flex-start;
+  line-height: var(--wrap-lh);
+  height: var(--wrap-lh);
+}
+[data-wrap-names="1"] #tree-container .tree-item > .icon .custom-icon {
+  margin-top: calc((var(--wrap-lh) - 1.231 * var(--row-font, 13px)) / 2);
+}
+[data-wrap-names="1"] #tree-container .tree-item > .todo-pie,
+[data-wrap-names="1"] #tree-container .tree-item > .shared-badge,
+[data-wrap-names="1"] #tree-container .tree-item > .share-icon {
+  align-self: flex-start;
+  height: var(--wrap-lh);
+}
+[data-wrap-names="1"] #tree-container .tree-item > .count {
+  align-self: flex-start;
+  margin-top: calc((var(--wrap-lh) - 16px) / 2);
+}
+
 /* Note count badge */
 .count {
   color: var(--joplin-color-faded, #888);

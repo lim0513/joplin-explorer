@@ -1199,6 +1199,15 @@ joplin.plugins.register({
           label: t.sNoteIcon,
           description: t.sNoteIconDesc,
         },
+        // #55: long note / notebook names wrap instead of ending in "...".
+        'wrapNames': {
+          section: 'joplinExplorer',
+          type: 3, // SettingItemType.Bool = 3
+          value: false,
+          public: true,
+          label: t.sWrapNames,
+          description: t.sWrapNamesDesc,
+        },
         'showFolderToggles': {
           section: 'joplinExplorer',
           type: 3, // SettingItemType.Bool = 3
@@ -2101,13 +2110,14 @@ joplin.plugins.register({
         let rowH = Number(await joplin.settings.value('rowHeight'));
         if (!isFinite(rowH) || rowH < 16) rowH = 24;
         if (rowH > 40) rowH = 40;
+        const wrapNames = (await joplin.settings.value('wrapNames')) === true;
         let indentBase = Number(await joplin.settings.value('indentBase'));
         if (!isFinite(indentBase) || indentBase < 0) indentBase = 26;
         if (indentBase > 60) indentBase = 60;
         let indentStep = Number(await joplin.settings.value('indentStep'));
         if (!isFinite(indentStep) || indentStep < 4) indentStep = 18;
         if (indentStep > 40) indentStep = 40;
-        const html = '<div id="notes-in-list-root" style="--sec-gap:' + secGap + 'px;--row-font:' + rowFont + 'px;--row-h:' + rowH + 'px;--indent-base:' + indentBase + 'px;--indent-step:' + indentStep + 'px" data-i18n="' + i18nJson + '" data-pinned="' + pinnedJson + '" data-sort="' + escapeHtml(currentSort) + '" data-expand-mode="' + escapeHtml(expandAllMode) + '" data-collapse-scope="' + escapeHtml(collapseScope) + '" data-hover-preview="' + hoverPreviewOn + '" data-arrow-pos="' + arrowPos + '" data-note-tabs="' + ((await noteTabsAvailable()) ? '1' : '0') + '" data-server-connected="' + (shareContext.connected ? '1' : '0') + '" data-stack-headers="' + stackHeaders + '" data-collapse-snapshot="' + escapeHtml(JSON.stringify(collapseSnapshot)) + '">'
+        const html = '<div id="notes-in-list-root" style="--sec-gap:' + secGap + 'px;--row-font:' + rowFont + 'px;--row-h:' + rowH + 'px;--indent-base:' + indentBase + 'px;--indent-step:' + indentStep + 'px" data-i18n="' + i18nJson + '" data-pinned="' + pinnedJson + '" data-sort="' + escapeHtml(currentSort) + '" data-expand-mode="' + escapeHtml(expandAllMode) + '" data-collapse-scope="' + escapeHtml(collapseScope) + '" data-hover-preview="' + hoverPreviewOn + '" data-arrow-pos="' + arrowPos + '" data-note-tabs="' + ((await noteTabsAvailable()) ? '1' : '0') + '" data-server-connected="' + (shareContext.connected ? '1' : '0') + '" data-wrap-names="' + (wrapNames ? '1' : '0') + '" data-stack-headers="' + stackHeaders + '" data-collapse-snapshot="' + escapeHtml(JSON.stringify(collapseSnapshot)) + '">'
           + '  <div class="toolbar">'
           + '    <button id="btn-new" title="' + t.newItem + '">\uFF0B</button>'
           + '    <button id="btn-sort" title="' + t.sort + '">' + sortLabels[currentSort] + '</button>'
@@ -2204,6 +2214,7 @@ joplin.plugins.register({
         || event.keys.indexOf('rowFontSize') >= 0
         || event.keys.indexOf('rowHeight') >= 0
         || event.keys.indexOf('indentBase') >= 0
+        || event.keys.indexOf('wrapNames') >= 0
         || event.keys.indexOf('indentStep') >= 0
         || event.keys.indexOf('showFolderToggles') >= 0
         || event.keys.indexOf('openFolderIcon') >= 0

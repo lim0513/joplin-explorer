@@ -214,6 +214,13 @@ Every `openFolderDialog` call must pass `parentId` (all three call sites do now)
 - `data-note-indent` on tag containers now holds a CSS value (calc), not a px number.
 - A hidden (covered) test window throttles page timers: `await sleep()` inside a CDP-evaluated script can stall for minutes. Drive multi-step UI tests from Node with the sleeps there.
 
+## Wrap long names (#55)
+
+- `wrapNames` setting (off by default) -> `data-wrap-names` on the root. The label wraps; every other row item (toggle, icon, count, badges, share icon) is given one text line's height (`--wrap-lh` = 1.4 x row font) and `align-self: flex-start`, so it sits centred on the FIRST line. No max-lines option (the user decided against it).
+- Rows get `box-sizing: border-box` in wrap mode: `min-height: --row-h` applies to the content box otherwise, and the top/bottom padding made one-line rows 29.8px instead of 24. Measured after the fix: one-line rows 24px in every section, offsets of toggle/icon/count from the first line 0.
+- Never set `display` on row children there: the open/closed folder icon variants switch with `display: none`, and an id-specific rule would override it.
+- Tooltip: notebooks have no hover card, so a `mouseover` listener puts the full name in `title` only when the label is really cut off (`scrollWidth > clientWidth`), and removes it again otherwise. Notes get it only when the hover card is turned off. Rows whose title the host set (tags: full path) are left alone.
+
 ## Keyboard shortcuts
 
 - Every key is a plain keydown listener in the panel document, so it only fires while focus is in Explorer. Clicking a row leaves focus in the panel iframe (measured with real input events), and Joplin's F1/F6/F10/F11 are menu accelerators that keep working.

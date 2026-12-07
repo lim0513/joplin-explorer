@@ -332,6 +332,28 @@ function hidePreview() {
   if (pv) pv.remove();
 }
 
+// #55: notebooks have no hover card, so a name cut off with "..." shows in
+// full as a tooltip - only when it really is cut off. Notes get the same
+// when the hover card is turned off. Rows whose title the host set itself
+// (tags: their full path) are left alone.
+document.addEventListener('mouseover', function(e) {
+  var el = e.target;
+  if (el && el.nodeType === 3) el = el.parentElement;
+  var row = el && el.closest ? el.closest('#tree-container .tree-item') : null;
+  if (!row) return;
+  if (row.classList.contains('note') && hoverPreviewEnabled()) return;
+  if (row.hasAttribute('title') && !row.dataset.autoTitle) return;
+  var label = row.querySelector('.label');
+  if (!label) return;
+  if (label.scrollWidth > label.clientWidth + 1) {
+    row.title = label.textContent;
+    row.dataset.autoTitle = '1';
+  } else if (row.dataset.autoTitle) {
+    row.removeAttribute('title');
+    delete row.dataset.autoTitle;
+  }
+}, true);
+
 function hoverPreviewEnabled() {
   var root = document.getElementById('notes-in-list-root');
   return !root || root.dataset.hoverPreview !== '0';
