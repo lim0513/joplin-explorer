@@ -18,6 +18,15 @@ function cssEscapeAttr(v) {
   return String(v == null ? '' : v).replace(/(["\\])/g, '\\$1');
 }
 
+// #54: trash rows were 34 + 16 * depth px. Same formula over the indent
+// variables: base + 8, and a step 2px narrower than the tree's, so the
+// defaults (26 / 18) give exactly the old pixels.
+function trashIndent(depth) {
+  return depth > 0
+    ? 'calc(var(--indent-base, 26px) + 8px + ' + depth + ' * (var(--indent-step, 18px) - 2px))'
+    : 'calc(var(--indent-base, 26px) + 8px)';
+}
+
 function currentSortMode() {
   var root = document.getElementById('notes-in-list-root');
   return root ? (root.dataset.sort || '') : '';
@@ -1146,7 +1155,8 @@ webviewApi.onMessage(function(msg) {
       // notes are APPENDED after them (like notes after sub-folders), and the
       // notes are indented one level past their tag row.
       var tagPad = tagKidsEl.dataset.noteIndent;
-      var tagPadStyle = tagPad ? ' style="padding-left:' + tagPad + 'px"' : '';
+      // A CSS value from the host (#54: calc over the indent variables).
+      var tagPadStyle = tagPad ? ' style="padding-left:' + tagPad + '"' : '';
       var tagHtml = '';
       for (var tni = 0; tni < m.notes.length; tni++) {
         var tNote = m.notes[tni];
@@ -1168,8 +1178,8 @@ webviewApi.onMessage(function(msg) {
       for (var tfi = 0; tfi < trFolders.length; tfi++) {
         var trF = trFolders[tfi];
         var trDepth = trF.depth || 0;
-        var trPad = 34 + trDepth * 16;
-        trHtml += '<div class="tree-item folder trash-note" style="padding-left:' + trPad + 'px" data-id="' + trF.id + '" data-type="folder" data-trash="1" data-depth="' + trDepth + '">'
+        var trPad = trashIndent(trDepth);
+        trHtml += '<div class="tree-item folder trash-note" style="padding-left:' + trPad + '" data-id="' + trF.id + '" data-type="folder" data-trash="1" data-depth="' + trDepth + '">'
           + '<span class="toggle">' + ((trF.hasNotes || trF.hasSub) ? '\u25B6' : '') + '</span>'
           + '<span class="icon">\uD83D\uDCC1</span>'
           + '<span class="label">' + escapeHtml(trF.title) + '</span>'
@@ -1182,7 +1192,7 @@ webviewApi.onMessage(function(msg) {
       for (var tri = 0; tri < trNotes.length; tri++) {
         var trNote = trNotes[tri];
         var trIcon = trNote.is_todo ? (trNote.todo_completed ? '\u2611' : '\u2610') : '\uD83D\uDCDD';
-        trHtml += '<div class="tree-item note trash-note" style="padding-left:34px" data-id="' + trNote.id + '" data-type="note" data-trash="1">'
+        trHtml += '<div class="tree-item note trash-note" style="padding-left:' + trashIndent(0) + '" data-id="' + trNote.id + '" data-type="note" data-trash="1">'
           + '<span class="icon note-icon">' + trIcon + '</span>'
           + '<span class="label">' + escapeHtml(trNote.title) + '</span>'
           + '</div>';
@@ -1197,7 +1207,7 @@ webviewApi.onMessage(function(msg) {
       for (var smi = 0; smi < m.notes.length; smi++) {
         var smNote = m.notes[smi];
         var smIcon = smNote.is_todo ? (smNote.todo_completed ? '\u2611' : '\u2610') : '\uD83D\uDCDD';
-        smHtml += '<div class="tree-item note smart-note" style="padding-left:44px" data-id="' + smNote.id + '" data-type="note" data-todo="' + (smNote.is_todo ? 1 : 0) + '">'
+        smHtml += '<div class="tree-item note smart-note" style="padding-left:calc(var(--indent-base, 26px) + var(--indent-step, 18px))" data-id="' + smNote.id + '" data-type="note" data-todo="' + (smNote.is_todo ? 1 : 0) + '">'
           + '<span class="icon note-icon">' + smIcon + '</span>'
           + '<span class="label">' + escapeHtml(smNote.title) + '</span>'
           + (smNote.badges || '')
@@ -1213,17 +1223,17 @@ webviewApi.onMessage(function(msg) {
     if (tfcEl) {
       tfcEl.dataset.loaded = '1';
       var tfcDepth = parseInt(tfcEl.dataset.depth || '0', 10);
-      var tfcPad = 34 + (tfcDepth + 1) * 16;
+      var tfcPad = trashIndent(tfcDepth + 1);
       var tfcHtml = '';
       for (var tfni = 0; tfni < m.notes.length; tfni++) {
         var tfNote = m.notes[tfni];
         var tfIcon = tfNote.is_todo ? (tfNote.todo_completed ? '\u2611' : '\u2610') : '\uD83D\uDCDD';
-        tfcHtml += '<div class="tree-item note trash-note" style="padding-left:' + tfcPad + 'px" data-id="' + tfNote.id + '" data-type="note" data-trash="1">'
+        tfcHtml += '<div class="tree-item note trash-note" style="padding-left:' + tfcPad + '" data-id="' + tfNote.id + '" data-type="note" data-trash="1">'
           + '<span class="icon note-icon">' + tfIcon + '</span>'
           + '<span class="label">' + escapeHtml(tfNote.title) + '</span>'
           + '</div>';
       }
-      if (!m.notes.length) tfcHtml = '<div class="tag-empty" style="padding-left:' + tfcPad + 'px">\u2014</div>';
+      if (!m.notes.length) tfcHtml = '<div class="tag-empty" style="padding-left:' + tfcPad + '">\u2014</div>';
       tfcEl.innerHTML = tfcHtml;
     }
   } else if (m.name === 'tagNotes') {

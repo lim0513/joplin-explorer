@@ -206,6 +206,14 @@ Every `openFolderDialog` call must pass `parentId` (all three call sites do now)
 - Spacing: the row has `gap: 5px`, so `margin-left: 3px` gives native's 8px.
 - Test windows were visible this time, so `Page.captureScreenshot` worked; switch themes by writing `theme` (1 light, 2 dark, 3 solarized light, 5 dracula, 6 nord) and `themeAutoDetect: false` into the test profile's settings.json and restarting.
 
+## Indents (#54)
+
+- Every row indent is a formula over `--indent-base` / `--indent-step`, set on `#notes-in-list-root` from the advanced settings `indentBase` (0-60, default 26) and `indentStep` (4-40, default 18). Host: `indentCss(level, extra)`; panel: `trashIndent(depth)`; CSS for pinned rows and the flat tag list. A user cannot do this with CSS themselves: Joplin's userchrome.css does not reach plugin panels.
+- The old constants are reproduced exactly at the defaults, measured per row type in a test instance: tree / tags / smart / pinned = base + level*step (26, 44, 62...), conflicts = base + 8 (34), trash = base + 8 + depth*(step - 2) (34, 50, 66 - trash used 16 per level). Search results keep their own fixed indents.
+- Keyboard Left/Right nesting reads computed padding-left, so step must stay > 0 (minimum 4; trash's step-2 stays positive).
+- `data-note-indent` on tag containers now holds a CSS value (calc), not a px number.
+- A hidden (covered) test window throttles page timers: `await sleep()` inside a CDP-evaluated script can stall for minutes. Drive multi-step UI tests from Node with the sleeps there.
+
 ## Keyboard shortcuts
 
 - Every key is a plain keydown listener in the panel document, so it only fires while focus is in Explorer. Clicking a row leaves focus in the panel iframe (measured with real input events), and Joplin's F1/F6/F10/F11 are menu accelerators that keep working.

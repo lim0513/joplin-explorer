@@ -775,17 +775,27 @@ function tagSubtreeCount(node: TagNode): { text: string, ids: Set<string>, bound
   return { text, ids, bounded };
 }
 
+// #54: every row indent is a formula over two CSS variables on the panel
+// root, set from the indentBase / indentStep settings (defaults 26 / 18 =
+// the old fixed pixels). level 0 = a section's top-level rows.
+function indentCss(level: number, extra = ''): string {
+  const parts = ['var(--indent-base, 26px)'];
+  if (level > 0) parts.push(level + ' * var(--indent-step, 18px)');
+  if (extra) parts.push(extra);
+  return parts.length > 1 ? 'calc(' + parts.join(' + ') + ')' : parts[0];
+}
+
 function renderTagTreeHtml(nodes: TagNode[], showToggleArrows: boolean, cntLabels: { both: string, sub: string }, level = 0): string {
   let html = '';
   for (const node of nodes) {
-    const indent = 26 + level * 18;
+    const indent = indentCss(level);
     const hasChildren = node.children.length > 0;
     const isVirtual = !node.tagId;
     // Virtual rows carry no data-tag-id: rename/delete/drop all key off it, so
     // they are inert by construction rather than by special-casing.
     html += '<div class="tree-item folder tag-folder collapsed'
       + (isVirtual ? ' tag-virtual' : '') + '"'
-      + ' style="padding-left:' + indent + 'px"'
+      + ' style="padding-left:' + indent + '"'
       + (node.tagId ? ' data-tag-id="' + node.tagId + '"' : '')
       + ' data-tag-path="' + escapeHtml(node.path) + '"'
       + ' data-type="tag" title="' + escapeHtml(node.path) + '">';
@@ -815,7 +825,7 @@ function renderTagTreeHtml(nodes: TagNode[], showToggleArrows: boolean, cntLabel
     // notes get appended lazily after them (mirrors notebooks: folders first).
     html += '<div class="tag-children collapsed" data-tag-path="' + escapeHtml(node.path) + '"'
       + (node.tagId ? ' data-tag-id="' + node.tagId + '"' : '')
-      + ' data-note-indent="' + (indent + 18) + '">';
+      + ' data-note-indent="' + indentCss(level + 1) + '">';
     if (hasChildren) html += renderTagTreeHtml(node.children, showToggleArrows, cntLabels, level + 1);
     html += '</div>';
   }
@@ -825,16 +835,16 @@ function renderTagTreeHtml(nodes: TagNode[], showToggleArrows: boolean, cntLabel
 function renderTreeHtml(nodes: TreeNode[], selectedNoteId: string, collapsedSet: { [id: string]: boolean }, level = 0, showFolderToggles = true, openFolderIcon: IconRenderData = { type: 'text', value: '\uD83D\uDCC2' }, closedFolderIcon: IconRenderData = { type: 'text', value: '\uD83D\uDCC1' }): string {
   let html = '';
   for (const node of nodes) {
-    // Base 26px, not 8: the notebooks section has its own header now (#31), so
-    // root notebooks sit one level in - matching the smart-folder rows (26px)
-    // under their header.
-    const indent = 26 + level * 18;
+    // Default base 26px, not 8: the notebooks section has its own header (#31),
+    // so root notebooks sit one level in - matching the smart-folder rows
+    // under their header. Both numbers are settings now (#54).
+    const indent = indentCss(level);
     if (node.type === 'folder') {
       const count = node.total_count || node.note_count || 0;
       const isCollapsed = collapsedSet[node.id] === true;
       const arrowChar = isCollapsed ? '\u25B6' : '\u25BC';
       const toggleClass = isCollapsed ? 'toggle' : 'toggle expanded';
-      html += '<div class="tree-item folder' + (isCollapsed ? ' collapsed' : '') + folderShareClass(node) + '" style="padding-left:' + indent + 'px" data-id="' + node.id + '" data-type="folder"' + folderShareMenuAttr(node) + '>';
+      html += '<div class="tree-item folder' + (isCollapsed ? ' collapsed' : '') + folderShareClass(node) + '" style="padding-left:' + indent + '" data-id="' + node.id + '" data-type="folder"' + folderShareMenuAttr(node) + '>';
       if (showFolderToggles) html += '<span class="' + toggleClass + '">' + arrowChar + '</span>';
       // Both icon variants are always in the DOM; CSS picks one via the
       // .collapsed class so the webview can toggle folders without a
@@ -853,7 +863,7 @@ function renderTreeHtml(nodes: TreeNode[], selectedNoteId: string, collapsedSet:
     } else {
       const selected = node.id === selectedNoteId ? ' selected' : '';
       const icon = getNoteIcon(node);
-      html += '<div class="tree-item note' + selected + '" style="padding-left:' + indent + 'px" data-id="' + node.id + '" data-type="note" data-todo="' + (node.is_todo ? 1 : 0) + '">';
+      html += '<div class="tree-item note' + selected + '" style="padding-left:' + indent + '" data-id="' + node.id + '" data-type="note" data-todo="' + (node.is_todo ? 1 : 0) + '">';
       html += '<span class="icon note-icon">' + icon + '</span>';
       html += '<span class="label">' + escapeHtml(node.title) + '</span>';
       html += noteBadgesHtml(node);
@@ -1157,6 +1167,29 @@ joplin.plugins.register({
           advanced: true,
           label: t.sRowHeight,
           description: t.sRowHeightDesc,
+        },
+        // #54: tree indents for narrow screens.
+        'indentBase': {
+          section: 'joplinExplorer',
+          type: 1, // SettingItemType.Int = 1
+          value: 26,
+          minimum: 0,
+          maximum: 60,
+          public: true,
+          advanced: true,
+          label: t.sIndentBase,
+          description: t.sIndentBaseDesc,
+        },
+        'indentStep': {
+          section: 'joplinExplorer',
+          type: 1, // SettingItemType.Int = 1
+          value: 18,
+          minimum: 4,
+          maximum: 40,
+          public: true,
+          advanced: true,
+          label: t.sIndentStep,
+          description: t.sIndentStepDesc,
         },
         'noteIcon': {
           section: 'joplinExplorer',
@@ -1939,7 +1972,7 @@ joplin.plugins.register({
             + '</div>';
           conflictsHtml += '<div class="conflict-children' + (conflictsCollapsed ? ' collapsed' : '') + '" id="conflict-children">';
           for (const n of conflictNotes.slice().sort((a, b) => b.updated_time - a.updated_time)) {
-            conflictsHtml += '<div class="tree-item note" style="padding-left:34px" data-id="' + escapeHtml(n.id) + '" data-type="note" data-conflict="1">'
+            conflictsHtml += '<div class="tree-item note" style="padding-left:' + indentCss(0, '8px') + '" data-id="' + escapeHtml(n.id) + '" data-type="note" data-conflict="1">'
               + renderIconHtml({ type: 'text', value: getNoteIcon(n) }, '')
               + '<span class="label">' + escapeHtml(n.title || '(untitled)') + '</span>'
               + '</div>';
@@ -2000,7 +2033,7 @@ joplin.plugins.register({
               }
             } catch (_) {}
             const sdHasResults = sdCount > 0;
-            smartHtml += '<div class="tree-item folder smart-folder collapsed' + (sdHasResults ? '' : ' smart-empty') + '" style="padding-left:26px" data-smart-id="' + sd.id + '" data-query="' + escapeHtml(sd.query) + '" data-title="' + escapeHtml(sd.title) + '" data-custom="' + (sd.id.indexOf('rule') === 0 ? '1' : '0') + '" data-type="smart">'
+            smartHtml += '<div class="tree-item folder smart-folder collapsed' + (sdHasResults ? '' : ' smart-empty') + '" style="padding-left:' + indentCss(0) + '" data-smart-id="' + sd.id + '" data-query="' + escapeHtml(sd.query) + '" data-title="' + escapeHtml(sd.title) + '" data-custom="' + (sd.id.indexOf('rule') === 0 ? '1' : '0') + '" data-type="smart">'
               + '<span class="toggle">\u25B6</span>'
               + '<span class="icon">\uD83D\uDD0D</span>'
               + '<span class="label">' + escapeHtml(sd.title) + '</span>'
@@ -2068,7 +2101,13 @@ joplin.plugins.register({
         let rowH = Number(await joplin.settings.value('rowHeight'));
         if (!isFinite(rowH) || rowH < 16) rowH = 24;
         if (rowH > 40) rowH = 40;
-        const html = '<div id="notes-in-list-root" style="--sec-gap:' + secGap + 'px;--row-font:' + rowFont + 'px;--row-h:' + rowH + 'px" data-i18n="' + i18nJson + '" data-pinned="' + pinnedJson + '" data-sort="' + escapeHtml(currentSort) + '" data-expand-mode="' + escapeHtml(expandAllMode) + '" data-collapse-scope="' + escapeHtml(collapseScope) + '" data-hover-preview="' + hoverPreviewOn + '" data-arrow-pos="' + arrowPos + '" data-note-tabs="' + ((await noteTabsAvailable()) ? '1' : '0') + '" data-server-connected="' + (shareContext.connected ? '1' : '0') + '" data-stack-headers="' + stackHeaders + '" data-collapse-snapshot="' + escapeHtml(JSON.stringify(collapseSnapshot)) + '">'
+        let indentBase = Number(await joplin.settings.value('indentBase'));
+        if (!isFinite(indentBase) || indentBase < 0) indentBase = 26;
+        if (indentBase > 60) indentBase = 60;
+        let indentStep = Number(await joplin.settings.value('indentStep'));
+        if (!isFinite(indentStep) || indentStep < 4) indentStep = 18;
+        if (indentStep > 40) indentStep = 40;
+        const html = '<div id="notes-in-list-root" style="--sec-gap:' + secGap + 'px;--row-font:' + rowFont + 'px;--row-h:' + rowH + 'px;--indent-base:' + indentBase + 'px;--indent-step:' + indentStep + 'px" data-i18n="' + i18nJson + '" data-pinned="' + pinnedJson + '" data-sort="' + escapeHtml(currentSort) + '" data-expand-mode="' + escapeHtml(expandAllMode) + '" data-collapse-scope="' + escapeHtml(collapseScope) + '" data-hover-preview="' + hoverPreviewOn + '" data-arrow-pos="' + arrowPos + '" data-note-tabs="' + ((await noteTabsAvailable()) ? '1' : '0') + '" data-server-connected="' + (shareContext.connected ? '1' : '0') + '" data-stack-headers="' + stackHeaders + '" data-collapse-snapshot="' + escapeHtml(JSON.stringify(collapseSnapshot)) + '">'
           + '  <div class="toolbar">'
           + '    <button id="btn-new" title="' + t.newItem + '">\uFF0B</button>'
           + '    <button id="btn-sort" title="' + t.sort + '">' + sortLabels[currentSort] + '</button>'
@@ -2164,6 +2203,8 @@ joplin.plugins.register({
         || event.keys.indexOf('sectionSpacing') >= 0
         || event.keys.indexOf('rowFontSize') >= 0
         || event.keys.indexOf('rowHeight') >= 0
+        || event.keys.indexOf('indentBase') >= 0
+        || event.keys.indexOf('indentStep') >= 0
         || event.keys.indexOf('showFolderToggles') >= 0
         || event.keys.indexOf('openFolderIcon') >= 0
         || event.keys.indexOf('closedFolderIcon') >= 0

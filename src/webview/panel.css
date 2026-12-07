@@ -579,7 +579,7 @@ body.kb-active .kb-cursor {
 }
 
 .pinned-item {
-  padding-left: 26px !important;
+  padding-left: var(--indent-base, 26px) !important;
 }
 
 /* (Section rows are .tree-item.folder too - covered by the arrow-position
@@ -607,12 +607,12 @@ body.kb-active .kb-cursor {
  * depth-based inline padding, so these must NOT apply - hence :not([style]),
  * which matches only the flat rows (the nested ones always have a style attr).
  * The old unconditional !important rules pinned every level to one indent. */
-.tag-folder:not([style]) { padding-left: 26px !important; }
+.tag-folder:not([style]) { padding-left: var(--indent-base, 26px) !important; }
 .tag-children { }
 .tag-children.collapsed { display: none; }
-.tag-children .tree-item.note:not([style]) { padding-left: 44px !important; }
+.tag-children .tree-item.note:not([style]) { padding-left: calc(var(--indent-base, 26px) + var(--indent-step, 18px)) !important; }
 .tag-empty {
-  padding: 2px 8px 2px 44px;
+  padding: 2px 8px 2px calc(var(--indent-base, 26px) + var(--indent-step, 18px));
   color: var(--joplin-color-faded, #888);
   font-size: 11px;
 }
