@@ -459,6 +459,12 @@ body.kb-active .kb-cursor {
   font-size: 12px;
   pointer-events: none;
 }
+/* #57 docked: spans the panel instead of following the row. */
+#note-preview.docked {
+  left: 8px;
+  right: 8px;
+  max-width: none;
+}
 .note-preview-title {
   font-weight: 600;
   margin-bottom: 2px;

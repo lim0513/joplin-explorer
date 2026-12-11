@@ -225,6 +225,14 @@ Every `openFolderDialog` call must pass `parentId` (all three call sites do now)
 
 - `showSyncButton` (default on). Off: the whole `.bottom-bar` is left out of the HTML (the button is its only content), and `#tree-container` takes the space (+42px measured). The panel's `syncState` handler already returns when `#btn-sync` is missing; a sync run with the button hidden was tested. Joplin's sync shortcut is Ctrl+S / Cmd+S (default keymap in app.asar), so syncing stays reachable without it.
 
+## Hover card delay and position (#57)
+
+- `hoverPreviewDelay` (100-3000 ms, default 450 = the old constant) and `hoverPreviewPosition` (`row` default / `bottom`), stamped on the root as `data-hover-delay` / `data-hover-pos`.
+- "Beside the list" (what the reporter asked for) is impossible: a plugin panel is an iframe and nothing in it can draw outside it; the plugin API has panels, dialogs (modal), editors, menus and toolbar buttons, no floating view. Docked is the in-panel substitute: full panel width just above the bottom bar (or the panel edge when the sync button is hidden); if the hovered row itself is in that area, the card docks at the top of the tree instead.
+- The card now also hides on `mouseleave` of the document: before, it stayed up when the pointer left the panel, until the pointer came back onto another row.
+- Measured with real CDP mouse moves (a synthetic mouseover does not set `:hover`, which showPreview checks): 494 ms at 450, 1544 ms at 1500; docked card 8px above the bar; with a bottom row hovered, at the top of the list; no overlap with the hovered row in any case.
+- Timing tests in a covered test window: page timers are throttled (5.6 s for a 450 ms delay). `require("@electron/remote").getCurrentWebContents().setBackgroundThrottling(false)` from CDP fixes it without bringing the window to the front.
+
 ## Keyboard shortcuts
 
 - Every key is a plain keydown listener in the panel document, so it only fires while focus is in Explorer. Clicking a row leaves focus in the panel iframe (measured with real input events), and Joplin's F1/F6/F10/F11 are menu accelerators that keep working.

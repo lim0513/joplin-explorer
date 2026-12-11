@@ -1070,6 +1070,33 @@ joplin.plugins.register({
           public: true,
           label: t.sHoverPreviewLen,
         },
+        // #57: the card can only be drawn inside this panel (a plugin view
+        // cannot float over the editor), so "beside the list" is not
+        // possible; a longer delay and a docked position are.
+        'hoverPreviewDelay': {
+          section: 'joplinExplorer',
+          type: 1, // SettingItemType.Int = 1
+          value: 450,
+          minimum: 100,
+          maximum: 3000,
+          step: 50,
+          public: true,
+          label: t.sHoverDelay,
+          description: t.sHoverDelayDesc,
+        },
+        'hoverPreviewPosition': {
+          section: 'joplinExplorer',
+          type: 2, // SettingItemType.String = 2
+          value: 'row',
+          isEnum: true,
+          options: {
+            row: t.sHoverPosRow,
+            bottom: t.sHoverPosBottom,
+          },
+          public: true,
+          label: t.sHoverPos,
+          description: t.sHoverPosDesc,
+        },
         'toggleArrowPosition': {
           section: 'joplinExplorer',
           type: 2, // SettingItemType.String = 2
@@ -2079,6 +2106,10 @@ joplin.plugins.register({
         const expandAllMode = String((await joplin.settings.value('expandAllMode')) || 'restore');
         const collapseScope = String((await joplin.settings.value('collapseAllScope')) || 'notebooksOnly');
         const hoverPreviewOn = (await joplin.settings.value('hoverPreview')) !== false ? '1' : '0';
+        let hoverDelay = Number(await joplin.settings.value('hoverPreviewDelay'));
+        if (!isFinite(hoverDelay) || hoverDelay < 100) hoverDelay = 450;
+        if (hoverDelay > 3000) hoverDelay = 3000;
+        const hoverPos = (await joplin.settings.value('hoverPreviewPosition')) === 'bottom' ? 'bottom' : 'row';
         const arrowPos = String((await joplin.settings.value('toggleArrowPosition')) || 'right') === 'left' ? 'left' : 'right';
         // Section order + spacing (#9): each section is one self-contained
         // HTML string, so reordering is just concatenation order. Unknown or
@@ -2129,7 +2160,7 @@ joplin.plugins.register({
         let indentStep = Number(await joplin.settings.value('indentStep'));
         if (!isFinite(indentStep) || indentStep < 4) indentStep = 18;
         if (indentStep > 40) indentStep = 40;
-        const html = '<div id="notes-in-list-root" style="--sec-gap:' + secGap + 'px;--row-font:' + rowFont + 'px;--row-h:' + rowH + 'px;--indent-base:' + indentBase + 'px;--indent-step:' + indentStep + 'px" data-i18n="' + i18nJson + '" data-pinned="' + pinnedJson + '" data-sort="' + escapeHtml(currentSort) + '" data-expand-mode="' + escapeHtml(expandAllMode) + '" data-collapse-scope="' + escapeHtml(collapseScope) + '" data-hover-preview="' + hoverPreviewOn + '" data-arrow-pos="' + arrowPos + '" data-note-tabs="' + ((await noteTabsAvailable()) ? '1' : '0') + '" data-server-connected="' + (shareContext.connected ? '1' : '0') + '" data-wrap-names="' + (wrapNames ? '1' : '0') + '" data-stack-headers="' + stackHeaders + '" data-collapse-snapshot="' + escapeHtml(JSON.stringify(collapseSnapshot)) + '">'
+        const html = '<div id="notes-in-list-root" style="--sec-gap:' + secGap + 'px;--row-font:' + rowFont + 'px;--row-h:' + rowH + 'px;--indent-base:' + indentBase + 'px;--indent-step:' + indentStep + 'px" data-i18n="' + i18nJson + '" data-pinned="' + pinnedJson + '" data-sort="' + escapeHtml(currentSort) + '" data-expand-mode="' + escapeHtml(expandAllMode) + '" data-collapse-scope="' + escapeHtml(collapseScope) + '" data-hover-preview="' + hoverPreviewOn + '" data-hover-delay="' + hoverDelay + '" data-hover-pos="' + hoverPos + '" data-arrow-pos="' + arrowPos + '" data-note-tabs="' + ((await noteTabsAvailable()) ? '1' : '0') + '" data-server-connected="' + (shareContext.connected ? '1' : '0') + '" data-wrap-names="' + (wrapNames ? '1' : '0') + '" data-stack-headers="' + stackHeaders + '" data-collapse-snapshot="' + escapeHtml(JSON.stringify(collapseSnapshot)) + '">'
           + '  <div class="toolbar">'
           + '    <button id="btn-new" title="' + t.newItem + '">\uFF0B</button>'
           + '    <button id="btn-sort" title="' + t.sort + '">' + sortLabels[currentSort] + '</button>'
@@ -2217,6 +2248,8 @@ joplin.plugins.register({
         || event.keys.indexOf('showSmartFolders') >= 0
         || event.keys.indexOf('smartFolderRules') >= 0
         || event.keys.indexOf('hoverPreview') >= 0
+        || event.keys.indexOf('hoverPreviewDelay') >= 0
+        || event.keys.indexOf('hoverPreviewPosition') >= 0
         || event.keys.indexOf('expandAllMode') >= 0
         || event.keys.indexOf('collapseAllScope') >= 0
         || event.keys.indexOf('folderSortMode') >= 0

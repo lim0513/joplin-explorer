@@ -359,6 +359,17 @@ function hoverPreviewEnabled() {
   return !root || root.dataset.hoverPreview !== '0';
 }
 
+// #57: delay and position come from settings, stamped on the root.
+function hoverPreviewDelay() {
+  var root = document.getElementById('notes-in-list-root');
+  var ms = root ? parseInt(root.dataset.hoverDelay || '', 10) : NaN;
+  return isFinite(ms) && ms >= 100 ? ms : 450;
+}
+function hoverPreviewDocked() {
+  var root = document.getElementById('notes-in-list-root');
+  return !!root && root.dataset.hoverPos === 'bottom';
+}
+
 document.addEventListener('mouseover', function(e) {
   if (!hoverPreviewEnabled()) return;
   // No previews while a context menu is open - they'd fight for attention.
@@ -373,10 +384,13 @@ document.addEventListener('mouseover', function(e) {
     if (_hoverNoteId === id && !document.querySelector('.tree-item.dragging')) {
       postMsg({ name: 'notePreview', id: id });
     }
-  }, 450);
+  }, hoverPreviewDelay());
 });
 
 document.addEventListener('scroll', function() { hidePreview(); }, true);
+// #57: leaving the panel used to keep the card up until the pointer came back
+// onto another row; a card that stays over the list was half the complaint.
+document.documentElement.addEventListener('mouseleave', function() { hidePreview(); });
 document.addEventListener('mousedown', function() { hidePreview(); });
 document.addEventListener('dragstart', function() { hidePreview(); });
 
@@ -416,8 +430,26 @@ function showPreview(m) {
   bodyEl.className = 'note-preview-body';
   bodyEl.textContent = m.snippet || '';
   if (m.snippet) pv.appendChild(bodyEl);
-  document.body.appendChild(pv);
   var rect = row.getBoundingClientRect();
+  if (hoverPreviewDocked()) {
+    // Full panel width, just above the bottom bar (or the panel's bottom
+    // edge when the sync button is hidden). When the hovered note itself
+    // sits in that area, dock at the top of the list instead, so the card
+    // never covers the row being pointed at.
+    pv.className = 'docked';
+    document.body.appendChild(pv);
+    var pvH = pv.getBoundingClientRect().height;
+    var bar = document.querySelector('.bottom-bar');
+    var limit = bar ? bar.getBoundingClientRect().top : window.innerHeight;
+    var dockTop = limit - 8 - pvH;
+    if (rect.bottom > dockTop - 4) {
+      var tc = document.getElementById('tree-container');
+      dockTop = (tc ? tc.getBoundingClientRect().top : 0) + 8;
+    }
+    pv.style.top = Math.max(8, dockTop) + 'px';
+    return;
+  }
+  document.body.appendChild(pv);
   var pvRect = pv.getBoundingClientRect();
   var top = rect.bottom + 4;
   if (top + pvRect.height > window.innerHeight - 8) top = Math.max(8, rect.top - pvRect.height - 4);
